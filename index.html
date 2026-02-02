@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>SWAT Mobile Sandbox</title>
+    <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/c-frame/aframe-extras@7.2.0/dist/aframe-extras.min.js"></script>
+    
+    <style>
+      /* Mobile Controller UI */
+      .controller-gui {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 15px;
+        z-index: 999;
+      }
+      .btn {
+        width: 70px;
+        height: 70px;
+        background: rgba(255, 255, 255, 0.3);
+        border: 2px solid white;
+        border-radius: 50%;
+        color: white;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        user-select: none;
+        touch-action: manipulation;
+      }
+      .btn:active { background: rgba(255, 255, 255, 0.6); }
+    </style>
+
+    <script>
+      AFRAME.registerComponent('swat-controller', {
+        init: function () {
+          this.moving = false;
+          this.direction = 0; // 1 for forward, -1 for backward
+          this.speed = 0.05; // Slightly slower for smaller scale
+          
+          this.animMap = {
+            'idle': './assets/Stant up.glb',
+            'forward': './assets/Forward.glb',
+            'backward': './assets/Backward.glb'
+          };
+          this.currentAction = 'idle';
+
+          // Set up mobile button events
+          document.querySelector('#btn-fwd').addEventListener('touchstart', () => { this.moving = true; this.direction = 1; });
+          document.querySelector('#btn-fwd').addEventListener('touchend', () => { this.moving = false; });
+          
+          document.querySelector('#btn-back').addEventListener('touchstart', () => { this.moving = true; this.direction = -1; });
+          document.querySelector('#btn-back').addEventListener('touchend', () => { this.moving = false; });
+        },
+
+        tick: function () {
+          let player = this.el;
+          let nextAction = 'idle';
+
+          if (this.moving) {
+            // Move based on direction
+            player.object3D.position.z -= (this.speed * this.direction);
+            
+            // Rotate to face direction
+            player.object3D.rotation.y = this.direction === 1 ? Math.PI : 0;
+            nextAction = this.direction === 1 ? 'forward' : 'backward';
+          }
+
+          if (this.currentAction !== nextAction) {
+            this.currentAction = nextAction;
+            player.setAttribute('gltf-model', this.animMap[nextAction]);
+            player.setAttribute('animation-mixer', {clip: '*', crossFadeDuration: 0.3});
+          }
+        }
+      });
+    </script>
+  </head>
+  <body>
+    <div class="controller-gui">
+      <div id="btn-back" class="btn">BACK</div>
+      <div id="btn-fwd" class="btn">FWD</div>
+    </div>
+
+    <a-scene background="color: #6EBAEF">
+      <a-assets>
+        <a-asset-item id="baseCharacter" src="./assets/Stant up.glb"></a-asset-item>
+      </a-assets>
+
+      <a-grid position="0 0 0"></a-grid>
+
+      <a-entity id="player"
+                gltf-model="#baseCharacter"
+                position="0 0 -3"
+                scale="0.75 0.75 0.75" 
+                swat-controller
+                animation-mixer="clip: *">
+      </a-entity>
+
+      <a-light type="ambient" intensity="0.8"></a-light>
+      <a-camera wasd-controls-enabled="false" look-controls position="0 2 1"></a-camera>
+    </a-scene>
+  </body>
+</html>
